@@ -743,7 +743,7 @@ function makeActions(mutate: (fn: Mutator) => void, later: (ms: number, fn: Muta
     },
 
     /** Arcade: settles a run. Local mode pays stake × multiplier on a cash out (the server computes this in production). */
-    arcadeFinish(runId: string, outcome: "cashout" | "tackled", yards: number, local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
+    arcadeFinish(runId: string, outcome: "cashout" | "tackled" | "lost", yards: number, local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
       const paid = outcome === "cashout" && yards > 0 ? local.payout : 0;
       if (paid)
         mutate((db) => {

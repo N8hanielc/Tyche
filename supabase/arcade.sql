@@ -12,7 +12,7 @@
 create table if not exists tyche_private.arcade_runs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
-  game text not null,                 -- juke
+  game text not null,                 -- juke | bounce
   difficulty text not null,           -- easy | med | hard
   stake int not null check (stake > 0),
   status text not null default 'open', -- open | won | lost
@@ -35,6 +35,10 @@ create or replace function tyche_private.arcade_cfg(k text) returns numeric lang
       when 'juke_growth_med' then 1.25
       when 'juke_growth_hard' then 1.45
       when 'juke_min_secs_per_yard' then 0.17
+      when 'bounce_per_metre_easy' then 0.004
+      when 'bounce_per_metre_med' then 0.02
+      when 'bounce_per_metre_hard' then 0.05
+      when 'bounce_max_metres_per_sec' then 6
       else null end)
 $$;
 
@@ -46,7 +50,7 @@ declare
   rid uuid;
 begin
   perform tyche_private.assert_can_play(uid);
-  if game not in ('juke') then raise exception 'Unknown game'; end if;
+  if game not in ('juke', 'bounce') then raise exception 'Unknown game'; end if;
   if difficulty not in ('easy', 'med', 'hard') then raise exception 'Unknown difficulty'; end if;
   if stake < tyche_private.cfg('min_stake') or stake > tyche_private.arcade_cfg('arcade_max_stake') then
     raise exception 'Stake must be between % and % points', tyche_private.cfg('min_stake'), tyche_private.arcade_cfg('arcade_max_stake');
@@ -62,7 +66,7 @@ begin
   return rid;
 end $$;
 
--- outcome: 'cashout' (yards reached, > 0) or 'tackled'. Returns the points paid.
+-- outcome: 'cashout' or 'tackled'/'lost'. yards = progress: yards for Juke, metres for Bounce. Returns the points paid.
 create or replace function public.arcade_finish(run uuid, outcome text, yards int) returns int
 language plpgsql security definer set search_path = public as $$
 declare
@@ -78,17 +82,24 @@ begin
   if not found then raise exception 'Run not found'; end if;
   if r.status <> 'open' then raise exception 'This run is already over'; end if;
 
-  if outcome = 'tackled' or yards is null or yards <= 0 then
+  if outcome in ('tackled', 'lost') or yards is null or yards <= 0 then
     update tyche_private.arcade_runs set status = 'lost', yards = greatest(coalesce(arcade_finish.yards, 0), 0), payout = 0, ended_at = now() where id = run;
     return 0;
   end if;
   if outcome <> 'cashout' then raise exception 'Unknown outcome'; end if;
-  if yards > 60 or extract(epoch from now() - r.started_at) < yards * tyche_private.arcade_cfg('juke_min_secs_per_yard') then
-    raise exception 'That run doesn’t add up';
+  if r.game = 'juke' then
+    if yards > 60 or extract(epoch from now() - r.started_at) < yards * tyche_private.arcade_cfg('juke_min_secs_per_yard') then
+      raise exception 'That run doesn’t add up';
+    end if;
+    growth := tyche_private.arcade_cfg('juke_growth_' || r.difficulty);
+    mult := power(growth, yards);
+  else -- bounce
+    if yards > 2000 or yards > extract(epoch from now() - r.started_at) * tyche_private.arcade_cfg('bounce_max_metres_per_sec') + 5 then
+      raise exception 'That run doesn’t add up';
+    end if;
+    mult := 1 + tyche_private.arcade_cfg('bounce_per_metre_' || r.difficulty) * yards;
   end if;
-
-  growth := tyche_private.arcade_cfg('juke_growth_' || r.difficulty);
-  mult := least(power(growth, yards), tyche_private.arcade_cfg('arcade_max_mult'));
+  mult := least(mult, tyche_private.arcade_cfg('arcade_max_mult'));
   pay := round(r.stake * mult)::int;
 
   -- daily cap on net arcade winnings

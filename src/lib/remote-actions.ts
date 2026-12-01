@@ -200,7 +200,7 @@ export function makeRemoteActions(mutate: (fn: Mutator) => void, reload: () => P
     arcadeStart(game: string, difficulty: string, stake: number, onStarted: (runId: string | null) => void) {
       void call("arcade_start", { game, difficulty, stake }).then((r) => onStarted(typeof r === "string" ? r : null));
     },
-    arcadeFinish(runId: string, outcome: "cashout" | "tackled", yards: number, _local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
+    arcadeFinish(runId: string, outcome: "cashout" | "tackled" | "lost", yards: number, _local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
       void call("arcade_finish", { run: runId, outcome, yards }).then((r) => onDone?.(typeof r === "number" ? r : 0));
     },
     claimDaily(onDone?: (amount: number, streak: number) => void) {

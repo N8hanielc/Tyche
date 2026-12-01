@@ -23,6 +23,7 @@ import { PlusScreen } from "@/screens/Plus";
 import { NewNightScreen, NightScreen } from "@/screens/GameNight";
 import { FollowsScreen } from "@/screens/Follows";
 import { ArcadeScreen, JukeScreen } from "@/screens/Arcade";
+import { BounceScreen } from "@/screens/Bounce";
 
 function Overlay({ s, index }: { s: Screen; index: number }) {
   let node: React.ReactNode = null;
@@ -56,6 +57,9 @@ function Overlay({ s, index }: { s: Screen; index: number }) {
       break;
     case "juke":
       node = <JukeScreen />;
+      break;
+    case "bounce":
+      node = <BounceScreen />;
       break;
     case "follows":
       node = <FollowsScreen tab={s.tab} />;

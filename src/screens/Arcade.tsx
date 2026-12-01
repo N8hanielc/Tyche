@@ -15,7 +15,8 @@ const fmt = (n: number) => Math.round(n).toLocaleString();
 export function ArcadeScreen() {
   const { me } = useStore();
   const nav = useNav();
-  const [hero, ...rest] = ARCADE_GAMES;
+  const ready = ARCADE_GAMES.filter((g) => g.ready);
+  const rest = ARCADE_GAMES.filter((g) => !g.ready);
   return (
     <div>
       <TopBar
@@ -29,16 +30,18 @@ export function ArcadeScreen() {
         }
       />
       <div className="space-y-5 px-4 pt-2">
-        <button onClick={() => nav.push({ kind: "juke" })} className="glass block w-full overflow-hidden rounded-[26px] text-left transition active:scale-[0.99]">
-          <FieldArt />
-          <div className="flex items-center justify-between gap-3 px-4 py-4">
-            <div className="min-w-0">
-              <div className="font-display text-[22px] font-bold">{hero.name}</div>
-              <div className="text-[13px] text-muted">{hero.blurb}</div>
+        {ready.map((g) => (
+          <button key={g.id} onClick={() => nav.push({ kind: g.id as "juke" | "bounce" })} className="glass block w-full overflow-hidden rounded-[26px] text-left transition active:scale-[0.99]">
+            {g.id === "juke" ? <FieldArt /> : <BounceArt />}
+            <div className="flex items-center justify-between gap-3 px-4 py-4">
+              <div className="min-w-0">
+                <div className="font-display text-[22px] font-bold">{g.name}</div>
+                <div className="text-[13px] text-muted">{g.blurb}</div>
+              </div>
+              <span className="shrink-0 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">Play</span>
             </div>
-            <span className="shrink-0 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">Play</span>
-          </div>
-        </button>
+          </button>
+        ))}
 
         <div>
           <div className="mb-2 flex items-baseline justify-between px-1">
@@ -57,6 +60,28 @@ export function ArcadeScreen() {
         </div>
         <p className="px-1 pb-4 text-center text-[11px] text-dim">Arcade games use Tyche points only. Points have no cash value.</p>
       </div>
+    </div>
+  );
+}
+
+function BounceArt() {
+  const bars = [
+    { x: 40, y: 120, w: 80 },
+    { x: 190, y: 92, w: 70 },
+    { x: 90, y: 58, w: 76 },
+    { x: 240, y: 26, w: 64 },
+  ];
+  return (
+    <div className="relative h-40 overflow-hidden bg-white">
+      {bars.map((b, i) => (
+        <div
+          key={i}
+          className="absolute h-2 rounded-full"
+          style={{ left: b.x, top: b.y, width: b.w, background: "linear-gradient(90deg,#8247ff,#c04bff 55%,#ff4fd8)", boxShadow: "0 0 12px rgba(160,75,255,.6)" }}
+        />
+      ))}
+      <div className="absolute h-5 w-5 rounded-full border-[1.5px] border-[#d3d1c7] bg-white shadow-[0_3px_8px_rgba(0,0,0,.18)]" style={{ left: 215, top: 58 }} />
+      <span className="absolute right-3 top-3 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-white">NEW</span>
     </div>
   );
 }

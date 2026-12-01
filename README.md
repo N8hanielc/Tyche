@@ -208,6 +208,7 @@ Points only. There is no real-money handling. Real-money wagering would need lic
 A bottom-nav tab with solo mini games played for points (`src/screens/Arcade.tsx`, rules in `src/lib/arcade.ts`).
 
 - **Juke** – a skill game. Defenders sweep each yard of the field; tap to juke forward one yard at a time and cash out whenever you want. Get touched by a defender and you lose the stake. Each yard multiplies the payout: Easy 1.03x, Medium 1.25x, Hard 1.45x per yard. On Hard, defenders keep sweeping the yard you're standing in. Stakes: 50 / 100 / 250.
-- **Coming soon** – Tower, Hi-Lo, Mines, Shells.
+- **Bounce** – a white ball bounces on neon purple bars; drag your finger to steer it while the screen keeps rising. Drop below the bottom edge and you lose the stake. Payout grows with height: Easy +0.004x, Medium +0.02x, Hard +0.05x per metre.
+- **Coming soon** – Hi-Lo, Mines, Shells.
 
-With Supabase on, run `supabase/arcade.sql` after `schema.sql`. Runs go through `arcade_start` / `arcade_finish`: the server takes the stake, computes the payout, caps any run at 25× its stake and net arcade winnings at 2,000 pts per account per day, and rejects runs that are faster than humanly possible. All knobs can be overridden in `tyche_private.settings` (`juke_growth_*`, `arcade_max_mult`, `arcade_daily_win_cap`, `arcade_max_stake`). Points changes are tagged `arcade_stake` / `arcade_win` in the ledger.
+With Supabase on, run `supabase/arcade.sql` after `schema.sql`. Runs go through `arcade_start` / `arcade_finish`: the server takes the stake, computes the payout, caps any run at 25× its stake and net arcade winnings at 2,000 pts per account per day, and rejects runs that are faster than humanly possible. All knobs can be overridden in `tyche_private.settings` (`juke_growth_*`, `bounce_per_metre_*`, `arcade_max_mult`, `arcade_daily_win_cap`, `arcade_max_stake`). Points changes are tagged `arcade_stake` / `arcade_win` in the ledger.

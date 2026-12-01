@@ -17,6 +17,7 @@ export type Screen =
   | { kind: "night"; id: ID }
   | { kind: "nightNew" }
   | { kind: "juke" }
+  | { kind: "bounce" }
   | { kind: "follows"; tab: "followers" | "following" | "requests" };
 
 export type Sheet =
