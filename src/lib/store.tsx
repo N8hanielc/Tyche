@@ -730,6 +730,29 @@ function makeActions(mutate: (fn: Mutator) => void, later: (ms: number, fn: Muta
       });
     },
 
+    /** Arcade: the stake leaves your balance when a run starts. Calls back with the run id (null if it couldn't start). */
+    arcadeStart(game: string, difficulty: string, stake: number, onStarted: (runId: string | null) => void) {
+      let ok = false;
+      mutate((db) => {
+        const me = db.users[db.meId];
+        if (me.points < stake) return;
+        me.points -= stake;
+        ok = true;
+      });
+      onStarted(ok ? uid("run") : null);
+    },
+
+    /** Arcade: settles a run. Local mode pays stake × multiplier on a cash out (the server computes this in production). */
+    arcadeFinish(runId: string, outcome: "cashout" | "tackled", yards: number, local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
+      const paid = outcome === "cashout" && yards > 0 ? local.payout : 0;
+      if (paid)
+        mutate((db) => {
+          db.users[db.meId].points += paid;
+        });
+      void runId;
+      onDone?.(paid);
+    },
+
     /** Daily refill: 10 pts free, 100 pts Tyche+. Returns the amount via callback. */
     claimDaily(onDone?: (amount: number, streak: number) => void) {
       mutate((db) => {

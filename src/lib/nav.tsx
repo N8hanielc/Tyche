@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import type { ID } from "./types";
 import type { Draft } from "./store";
 
-export type Tab = "home" | "discover" | "rooms" | "profile";
+export type Tab = "home" | "discover" | "arcade" | "rooms" | "profile";
 
 export type Screen =
   | { kind: "room"; id: ID }
@@ -16,6 +16,7 @@ export type Screen =
   | { kind: "plus"; reason?: string }
   | { kind: "night"; id: ID }
   | { kind: "nightNew" }
+  | { kind: "juke" }
   | { kind: "follows"; tab: "followers" | "following" | "requests" };
 
 export type Sheet =

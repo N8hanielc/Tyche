@@ -197,6 +197,12 @@ export function makeRemoteActions(mutate: (fn: Mutator) => void, reload: () => P
     becomeUser(_p: { id: ID; name: string; username: string; avatar?: string; bio?: string; follows?: ID[] }) {
       /* not used with Supabase: the profile row is created at sign-up */
     },
+    arcadeStart(game: string, difficulty: string, stake: number, onStarted: (runId: string | null) => void) {
+      void call("arcade_start", { game, difficulty, stake }).then((r) => onStarted(typeof r === "string" ? r : null));
+    },
+    arcadeFinish(runId: string, outcome: "cashout" | "tackled", yards: number, _local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
+      void call("arcade_finish", { run: runId, outcome, yards }).then((r) => onDone?.(typeof r === "number" ? r : 0));
+    },
     claimDaily(onDone?: (amount: number, streak: number) => void) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       void call("claim_daily", { tz }).then((r) => {

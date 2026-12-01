@@ -22,6 +22,7 @@ import { LeaderboardScreen } from "@/screens/Leaderboard";
 import { PlusScreen } from "@/screens/Plus";
 import { NewNightScreen, NightScreen } from "@/screens/GameNight";
 import { FollowsScreen } from "@/screens/Follows";
+import { ArcadeScreen, JukeScreen } from "@/screens/Arcade";
 
 function Overlay({ s, index }: { s: Screen; index: number }) {
   let node: React.ReactNode = null;
@@ -53,6 +54,9 @@ function Overlay({ s, index }: { s: Screen; index: number }) {
     case "nightNew":
       node = <NewNightScreen />;
       break;
+    case "juke":
+      node = <JukeScreen />;
+      break;
     case "follows":
       node = <FollowsScreen tab={s.tab} />;
       break;
@@ -72,6 +76,7 @@ function Shell() {
       <main className="relative mx-auto min-h-dvh max-w-[440px] pb-28 md:border-x md:border-white/[0.05]">
         {nav.tab === "home" && <HomeScreen />}
         {nav.tab === "discover" && <DiscoverScreen />}
+        {nav.tab === "arcade" && <ArcadeScreen />}
         {nav.tab === "rooms" && <RoomsScreen />}
         {nav.tab === "profile" && <ProfileScreen />}
       </main>
