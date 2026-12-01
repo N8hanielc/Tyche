@@ -20,6 +20,8 @@ import { useAuth } from "./auth";
 import { makeRemoteActions, toastError } from "./remote-actions";
 import { LogoMark } from "@/components/ui";
 import { LEGAL } from "./legal";
+import { localInit, localMove, localPeek, localSettle } from "./arcade-local";
+import type { HiloState, MinesState } from "./arcade";
 import { DAILY, MIN_STAKE, TRIAL_DAYS, claimState, isPlus } from "./plus";
 import { computePayouts, fmtLine, fmtMinutes, isCrowd, isSelf, totalPool, uid, winnerFromValue } from "./utils";
 
@@ -739,7 +741,25 @@ function makeActions(mutate: (fn: Mutator) => void, later: (ms: number, fn: Muta
         me.points -= stake;
         ok = true;
       });
-      onStarted(ok ? uid("run") : null);
+      const id = ok ? uid("run") : null;
+      if (id) localInit(id, game, difficulty, stake);
+      onStarted(id);
+    },
+
+    /** Arcade: current public state of a dealt run (Hi-Lo, Mines). */
+    arcadePeek(runId: string, onState: (s: HiloState | MinesState | null) => void) {
+      onState(localPeek(runId));
+    },
+
+    /** Arcade: a Hi-Lo call or a Mines tile. Calls back with the new public state (null on error). */
+    arcadeMove(runId: string, mv: { dir?: "hi" | "lo" | "skip"; tile?: number }, onState: (s: HiloState | MinesState | null) => void) {
+      const r = localMove(runId, mv);
+      if (r.error) toastError(r.error);
+      if (r.credit)
+        mutate((db) => {
+          db.users[db.meId].points += r.credit;
+        });
+      onState(r.error ? null : r.state);
     },
 
     /** Arcade: settles a run. Local mode pays stake × multiplier on a cash out (the server computes this in production). */
@@ -749,7 +769,7 @@ function makeActions(mutate: (fn: Mutator) => void, later: (ms: number, fn: Muta
         mutate((db) => {
           db.users[db.meId].points += paid;
         });
-      void runId;
+      localSettle(runId, paid ? "won" : "lost", paid);
       onDone?.(paid);
     },
 

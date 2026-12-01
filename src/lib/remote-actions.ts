@@ -2,6 +2,7 @@ import type { DB, ID, Night, Option, Plan } from "./types";
 import type { Draft, PropSpecLite } from "./store";
 import { supabase } from "@/lib/supabase";
 import { uploadImage } from "@/lib/upload";
+import type { HiloState, MinesState } from "@/lib/arcade";
 
 type Mutator = (db: DB) => void;
 
@@ -199,6 +200,16 @@ export function makeRemoteActions(mutate: (fn: Mutator) => void, reload: () => P
     },
     arcadeStart(game: string, difficulty: string, stake: number, onStarted: (runId: string | null) => void) {
       void call("arcade_start", { game, difficulty, stake }).then((r) => onStarted(typeof r === "string" ? r : null));
+    },
+    arcadePeek(runId: string, onState: (s: HiloState | MinesState | null) => void) {
+      void call("arcade_peek", { run: runId }, false).then((r) => onState(r && typeof r === "object" ? (r as HiloState | MinesState) : null));
+    },
+    arcadeMove(runId: string, mv: { dir?: "hi" | "lo" | "skip"; tile?: number }, onState: (s: HiloState | MinesState | null) => void) {
+      void call("arcade_move", { run: runId, mv }, false).then((r) => {
+        const st = r && typeof r === "object" ? (r as HiloState | MinesState) : null;
+        if (st && st.status === "won") void reload();
+        onState(st);
+      });
     },
     arcadeFinish(runId: string, outcome: "cashout" | "tackled" | "lost", yards: number, _local: { stake: number; payout: number }, onDone?: (paid: number) => void) {
       void call("arcade_finish", { run: runId, outcome, yards }).then((r) => onDone?.(typeof r === "number" ? r : 0));
