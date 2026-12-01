@@ -1,4 +1,5 @@
 import { LEGAL } from "@/lib/legal";
+import { SocialLinks } from "@/components/SocialLinks";
 
 export type Section = { h: string; body: React.ReactNode };
 
@@ -18,9 +19,12 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: Re
           <div className="space-y-3 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:space-y-1.5">{s.body}</div>
         </section>
       ))}
-      <p className="mt-10 border-t border-white/10 pt-6 text-[13px] text-dim">
-        Questions? Email <a className="text-lav" href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>.
-      </p>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-dim">
+        <p>
+          Questions? Email <a className="text-lav" href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>.
+        </p>
+        <SocialLinks size={34} />
+      </div>
     </main>
   );
 }

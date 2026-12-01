@@ -10,6 +10,7 @@ import { cx, isCrowd } from "@/lib/utils";
 import type { User } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { storedInvite } from "@/lib/access";
+import { SocialLinks } from "@/components/SocialLinks";
 import { uploadImage } from "@/lib/upload";
 import { Avatar, BottomSheet, Button, Logo, Verified } from "@/components/ui";
 
@@ -42,7 +43,10 @@ function Welcome({ go }: { go: (v: View) => void }) {
   ];
   return (
     <div className="flex min-h-dvh flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),20px)]">
-      <Logo size={26} />
+      <div className="flex items-center justify-between">
+        <Logo size={26} />
+        <SocialLinks size={34} />
+      </div>
       <div className="relative mb-4 mt-5 h-[350px]">
         <span className="absolute -top-1 right-0 z-10 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-dim">Examples</span>
         {cards.map((c, i) => (

@@ -13,6 +13,7 @@ import { CATEGORY_EMOJI, ago, cx, userRecord } from "@/lib/utils";
 import { Avatar, BottomSheet, Button, Segmented, TopBar, Verified } from "@/components/ui";
 import { RoomRow } from "./Rooms";
 import { DeleteAccountSheet, EditProfileSheet } from "./EditProfile";
+import { SocialRows } from "@/components/SocialLinks";
 
 const BADGES: Record<string, { icon: string; name: string; desc: string }> = {
   early: { icon: "🌅", name: "Early Believer", desc: "Joined in the first week" },
@@ -152,6 +153,7 @@ export function ProfileScreen({ userId }: { userId?: string }) {
         <a href="/terms" target="_blank" rel="noreferrer" className="mb-1 flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left text-[15px] hover:bg-surface">
           <FileText size={18} className="text-muted" /> <span className="flex-1">Terms of Service</span> <ChevronRight size={17} className="text-dim" />
         </a>
+        <SocialRows />
         <button onClick={() => { setSettings(false); auth.signOut(); }} className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left text-[15px] font-semibold text-loss hover:bg-loss/10">
           <LogOut size={18} /> Sign out
         </button>

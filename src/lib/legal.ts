@@ -6,3 +6,10 @@ export const LEGAL = {
   governingLaw: "the State of Georgia, USA",
   updated: "November 17, 2026",
 };
+
+/** Tyche's social accounts (same handle on both). */
+export const SOCIAL = {
+  handle: "jointyche",
+  tiktok: "https://www.tiktok.com/@jointyche",
+  instagram: "https://www.instagram.com/jointyche",
+};
