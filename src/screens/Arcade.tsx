@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useNav } from "@/lib/nav";
 import { cx } from "@/lib/utils";
 import { TopBar } from "@/components/ui";
+import { JukeIntro } from "@/components/arcade/GameIntros";
 import { ARCADE_GAMES, ARCADE_STAKES, JUKE, jukeMult, type JukeDifficulty } from "@/lib/arcade";
 
 const fmt = (n: number) => Math.round(n).toLocaleString();
@@ -191,6 +192,7 @@ export function JukeScreen() {
   const [best, setBest] = useState(0);
   const [msg, setMsg] = useState("Pick a stake, then tap Start. Time your jukes.");
   const [starting, setStarting] = useState(false);
+  const [intro, setIntro] = useState(true);
   const [, setFrame] = useState(0);
 
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -362,6 +364,7 @@ export function JukeScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col pb-6">
+      {intro && <JukeIntro onDone={() => setIntro(false)} />}
       <style>{`@keyframes juke-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}`}</style>
       <TopBar
         title="Juke"

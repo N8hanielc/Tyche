@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useNav } from "@/lib/nav";
 import { cx } from "@/lib/utils";
 import { TopBar } from "@/components/ui";
+import { HiloIntro } from "@/components/arcade/GameIntros";
 import {
   ARCADE_STAKES,
   CUPS,
@@ -143,6 +144,7 @@ export function HiLoScreen() {
   const [shake, setShake] = useState(false);
   const [result, setResult] = useState<null | { win: boolean; paid: number }>(null);
   const [msg, setMsg] = useState("Pick a stake, then tap Deal.");
+  const [intro, setIntro] = useState(true);
 
   const playing = !!run && st?.status === "open";
   const card = st?.card ?? { r: 9, s: 0 };
@@ -217,6 +219,7 @@ export function HiLoScreen() {
   return (
     <div className="flex min-h-dvh flex-col pb-6">
       <style>{`@keyframes hilo-deal{from{transform:translateX(120px) rotate(14deg);opacity:0}to{transform:none;opacity:1}}@keyframes arc-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}`}</style>
+      {intro && <HiloIntro onDone={() => setIntro(false)} />}
       <Header title="Hi-Lo" />
       <Stats cash={cashNow} rightLabel="Streak" right={String(streak)} rightMult={`${mult.toFixed(2)}x`} />
 
