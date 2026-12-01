@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useNav } from "@/lib/nav";
 import { cx } from "@/lib/utils";
 import { TopBar } from "@/components/ui";
+import { BounceIntro } from "@/components/arcade/GameIntros";
 import { ARCADE_STAKES, BOUNCE, bounceMult, type BounceDifficulty } from "@/lib/arcade";
 
 const fmt = (n: number) => Math.round(n).toLocaleString();
@@ -61,6 +62,7 @@ export function BounceScreen() {
   const [starting, setStarting] = useState(false);
   const [, setFrame] = useState(0);
   const [scale, setScale] = useState(1);
+  const [intro, setIntro] = useState(true);
 
   const fieldRef = useRef<HTMLDivElement>(null);
   const game = useRef<Game>(fresh("med"));
@@ -185,6 +187,7 @@ export function BounceScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col pb-6">
+      {intro && <BounceIntro onDone={() => setIntro(false)} />}
       <TopBar
         title="Bounce"
         onBack={nav.pop}
