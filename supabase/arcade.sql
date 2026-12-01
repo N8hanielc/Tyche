@@ -251,3 +251,6 @@ grant execute on function public.arcade_start(text, text, int) to authenticated;
 grant execute on function public.arcade_peek(uuid) to authenticated;
 grant execute on function public.arcade_move(uuid, jsonb) to authenticated;
 grant execute on function public.arcade_finish(uuid, text, int) to authenticated;
+
+-- Tell the API to pick up the new functions right away (fixes "Could not find the function").
+notify pgrst, 'reload schema';
