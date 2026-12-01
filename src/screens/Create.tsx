@@ -1,21 +1,20 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowUpDown, Check, Globe, Hash, ImagePlus, Link2, ListChecks, Lock, Minus, Plus, ToggleLeft, Users, X } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, Globe, Hash, ImagePlus, Link2, ListChecks, Lock, Minus, Plus, ToggleLeft, Users, X } from "lucide-react";
 import { useStore, type Draft } from "@/lib/store";
 import { useNav } from "@/lib/nav";
 import { readImage } from "@/lib/media";
 import type { Challenge, Format, Option, TieRule, Verifier, Visibility } from "@/lib/types";
 import { CATEGORIES, CATEGORY_EMOJI, FORMAT_META, buildExact, buildOverUnder, cx, fmtMinutes } from "@/lib/utils";
 import { Avatar, Button } from "@/components/ui";
-import { ShareCard } from "@/components/challenge/Sheets";
 import { Outcomes } from "@/components/challenge/Outcomes";
 import { DAILY, LIMITS, MIN_STAKE, daysToMinimum, isPlus, openChallenges } from "@/lib/plus";
 import { LimitSheet } from "@/screens/Plus";
 import { CreateGroupSheet } from "@/screens/Rooms";
 import { ownedGroups } from "@/lib/plus";
 
-const STEPS = ["Question", "Format", "Position", "Stakes", "Who", "Rules", "Publish"];
+const STEPS = ["The bet", "Your call", "Who & rules"];
 
 const IDEAS = [
   { q: "How long will it take us to get there?", cat: "Road Trip" as const },
@@ -98,19 +97,20 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
   const closeMin = d.closesAtExact ? Math.max(1, Math.round((d.closesAtExact - Date.now()) / 60_000)) : d.closesInMin;
   const exactOk = !d.closesAtExact || d.closesAtExact > Date.now() + 60_000;
 
-  const valid = [
+  const checks = [
     d.question.trim().length >= 5,
     d.format === "pick_one" ? options.length >= 2 && new Set(options.map((o) => o.label.toLowerCase())).size === options.length : d.format === "over_under" ? d.line > 0 : d.format === "exact" ? range[1] > range[0] : true,
     hosting || !!d.myOptionId,
     d.stakeMode === "bragging" ? d.forfeit.trim().length > 0 : hosting || (me.points >= MIN_STAKE && d.stake >= MIN_STAKE),
     d.visibility !== "group" || !!d.groupId,
     exactOk,
-    true,
   ];
+  // three screens: the bet (question + format) · your call (pick + stakes) · who & rules
+  const valid = [checks[0] && checks[1], checks[2] && checks[3], checks[4] && checks[5]];
 
   const next = () => {
-    if (step === 1 && !options.some((o) => o.id === d.myOptionId)) set("myOptionId", undefined);
-    if (step === 1 && !d.resolution) set("resolution", defaultResolution(d.format, d.unit));
+    if (step === 0 && !options.some((o) => o.id === d.myOptionId)) set("myOptionId", undefined);
+    if (step === 0 && !d.resolution) set("resolution", defaultResolution(d.format, d.unit));
     if (step < STEPS.length - 1) setStep(step + 1);
   };
   const [limit, setLimit] = useState(false);
@@ -184,50 +184,9 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
               </div>
             )}
 
-            <Label>Category</Label>
-            <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 no-scrollbar">
-              {CATEGORIES.map((c) => (
-                <button key={c} onClick={() => set("category", c)} className={cx("shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium transition", d.category === c ? "bg-white text-ink" : "bg-card text-muted hairline")}>
-                  {CATEGORY_EMOJI[c]} {c}
-                </button>
-              ))}
-            </div>
-
-            <Label>Title <Opt /></Label>
-            <input value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="ATL → DC Road Trip" className={inputCls} />
-            <Label>Description <Opt /></Label>
-            <textarea value={d.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="Context, house rules, trash talk…" className={cx(inputCls, "h-auto resize-none py-3")} />
-            <Label>Photo or video <Opt /></Label>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) set("media", await readImage(f));
-              }}
-            />
-            {d.media ? (
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={d.media} alt="" className="max-h-48 w-full rounded-2xl object-cover" />
-                <button onClick={() => set("media", undefined)} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60" aria-label="Remove">
-                  <X size={15} />
-                </button>
-              </div>
-            ) : (
-              <button onClick={() => fileRef.current?.click()} className="flex h-20 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 text-[14px] text-muted hover:text-white">
-                <ImagePlus size={18} /> Add media
-              </button>
-            )}
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            <h2 className="mb-4 font-display text-[24px] font-extrabold leading-tight tracking-tight">How should people bet?</h2>
-            <div className="mb-6 grid grid-cols-2 gap-2">
+            <div className="mb-5">
+            <Label>How people bet</Label>
+            <div className="mb-3 grid grid-cols-2 gap-2">
               {(Object.keys(FORMAT_META) as Format[]).map((f) => (
                 <button
                   key={f}
@@ -335,10 +294,51 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
                 <p className="mt-3 text-[12px] text-muted">The top value covers anything higher.</p>
               </div>
             )}
+                      </div>
+
+            <Label>Category</Label>
+            <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 no-scrollbar">
+              {CATEGORIES.map((c) => (
+                <button key={c} onClick={() => set("category", c)} className={cx("shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium transition", d.category === c ? "bg-white text-ink" : "bg-card text-muted hairline")}>
+                  {CATEGORY_EMOJI[c]} {c}
+                </button>
+              ))}
+            </div>
+
+            <Collapse label="Add a title, description or photo" summary={[d.title && "Title", d.description && "Description", d.media && "Photo"].filter(Boolean).join(" · ") || "Optional"}>
+            <Label>Title <Opt /></Label>
+            <input value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="ATL → DC Road Trip" className={inputCls} />
+            <Label>Description <Opt /></Label>
+            <textarea value={d.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="Context, house rules, trash talk…" className={cx(inputCls, "h-auto resize-none py-3")} />
+            <Label>Photo or video <Opt /></Label>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) set("media", await readImage(f));
+              }}
+            />
+            {d.media ? (
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={d.media} alt="" className="max-h-48 w-full rounded-2xl object-cover" />
+                <button onClick={() => set("media", undefined)} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60" aria-label="Remove">
+                  <X size={15} />
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => fileRef.current?.click()} className="flex h-20 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 text-[14px] text-muted hover:text-white">
+                <ImagePlus size={18} /> Add media
+              </button>
+            )}
+            </Collapse>
           </>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <>
             <h2 className="mb-1 font-display text-[24px] font-extrabold leading-tight tracking-tight">What’s your call?</h2>
             <p className="mb-5 text-[14px] text-muted">{d.question}</p>
@@ -350,12 +350,13 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
               <span className={cx("grid h-5 w-5 place-items-center rounded-md", hosting ? "bg-brand" : "border border-white/20")}>{hosting && <Check size={13} strokeWidth={3} />}</span>
               I’m just hosting — no position for me
             </button>
+                      <div className="mt-7">
+              <StakesStep d={d} set={set} options={options} hosting={hosting} balance={me.points} />
+            </div>
           </>
         )}
 
-        {step === 3 && <StakesStep d={d} set={set} options={options} hosting={hosting} balance={me.points} />}
-
-        {step === 4 && (
+        {step === 2 && (
           <>
             <h2 className="mb-4 font-display text-[24px] font-extrabold leading-tight tracking-tight">Who can join?</h2>
             <div className="mb-5 space-y-2">
@@ -407,13 +408,14 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
                 );
               })}
             </div>
-          </>
-        )}
-
-        {step === 5 && (
-          <>
-            <h2 className="mb-4 font-display text-[24px] font-extrabold leading-tight tracking-tight">Rules & resolution</h2>
-            <Label>Participation closes</Label>
+          
+            <div className="mt-6">
+              <Collapse
+                label="Rules & timing"
+                summary={`Closes ${d.closesAtExact ? new Date(d.closesAtExact).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : d.closesInMin >= 1440 ? `in ${Math.round(d.closesInMin / 1440)}d` : `in ${fmtMinutes(d.closesInMin)}`} · ${{ creator: "You call it", group: "Group confirms", vote: "Everyone votes", source: "Verified source" }[d.verifier]} · ${{ refund: "ties refund", split: "ties split", rematch: "ties run it back" }[d.tieRule]}`}
+                open={!exactOk}
+              >
+                        <Label>Participation closes</Label>
             <Chips
               value={d.closesAtExact ? -2 : d.closesInMin}
               onChange={(v) =>
@@ -470,27 +472,7 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
                 </button>
               ))}
             </div>
-          </>
-        )}
-
-        {step === 6 && (
-          <>
-            <h2 className="mb-4 font-display text-[24px] font-extrabold leading-tight tracking-tight">Ready to put it on Tyche?</h2>
-            <ShareCard c={preview} />
-            <div className="mt-4 divide-y divide-white/[0.05] rounded-[22px] bg-card px-4 hairline">
-              {[
-                ["Format", FORMAT_META[d.format].label + (d.format === "over_under" ? ` · ${d.unit === "time" ? fmtMinutes(d.line) : `${d.line} ${d.unit}`}` : "")],
-                ["Your position", hosting ? "Hosting" : options.find((o) => o.id === d.myOptionId)?.label ?? "—"],
-                ["Stakes", d.stakeMode === "bragging" ? `👑 ${d.forfeit}` : `${d.stake} pts · ${d.stakeMode === "odds" ? "custom odds" : "even pool"}`],
-                ["Who", ({ friends: "Friends only", link: "Anyone with link", group: db.groups.find((g) => g.id === d.groupId)?.name ?? "Group", public: "Public", night: "Game Night" } as Record<string, string>)[d.visibility] + (d.invited.length ? ` · ${d.invited.length} invited` : "")],
-                ["Closes", d.closesAtExact ? new Date(d.closesAtExact).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : d.closesInMin >= 1440 ? `${Math.round(d.closesInMin / 1440)} day(s)` : fmtMinutes(d.closesInMin)],
-                ["Verified by", { creator: "You", group: "Group confirmation", vote: "Everyone votes (end of night)", source: "Verified source" }[d.verifier]],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-4 py-3 text-[14px]">
-                  <span className="text-muted">{k}</span>
-                  <span className="truncate text-right font-semibold">{v}</span>
-                </div>
-              ))}
+                        </Collapse>
             </div>
           </>
         )}
@@ -531,7 +513,7 @@ export function CreateScreen({ prefill }: { prefill?: Partial<Draft> }) {
             Continue
           </Button>
         ) : (
-          <Button size="lg" className="flex-1" onClick={publish}>
+          <Button size="lg" className="flex-1" disabled={!valid[step]} onClick={publish}>
             Publish challenge
           </Button>
         )}
@@ -735,4 +717,21 @@ function defaultResolution(f: Format, unit: string) {
   if (f === "pick_one") return "Final result as agreed by the group.";
   if (f === "exact") return "Creator counts. Exact match wins.";
   return "Creator submits, group confirms.";
+}
+
+/** A tap-to-open section with a one-line summary of what's inside (sensible defaults stay folded away). */
+function Collapse({ label, summary, open: initial = false, children }: { label: string; summary?: string; open?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <div className="mb-5 rounded-[22px] bg-card hairline">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left" aria-expanded={open}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold">{label}</span>
+          {summary && !open && <span className="block truncate text-[12px] text-muted">{summary}</span>}
+        </span>
+        <ChevronDown size={18} className={cx("shrink-0 text-dim transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <div className="animate-rise px-4 pb-4">{children}</div>}
+    </div>
+  );
 }
