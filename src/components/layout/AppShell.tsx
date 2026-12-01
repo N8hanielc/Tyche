@@ -1,6 +1,6 @@
 "use client";
 
-import { Compass, House, MessagesSquare, Plus, User as UserIcon } from "lucide-react";
+import { Compass, Gamepad2, House, MessagesSquare, Plus, User as UserIcon } from "lucide-react";
 import { useNav, type Tab } from "@/lib/nav";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/utils";
@@ -53,6 +53,7 @@ export function BottomNav() {
             <Plus size={26} strokeWidth={2.6} />
           </button>
         </div>
+        {item("arcade", "Arcade", <Gamepad2 size={22} strokeWidth={nav.tab === "arcade" ? 2.4 : 2} />)}
         {item("rooms", "Rooms", <MessagesSquare size={22} strokeWidth={nav.tab === "rooms" ? 2.4 : 2} />, rooms)}
         {item(
           "profile",
