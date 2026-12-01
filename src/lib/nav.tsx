@@ -18,6 +18,9 @@ export type Screen =
   | { kind: "nightNew" }
   | { kind: "juke" }
   | { kind: "bounce" }
+  | { kind: "hilo" }
+  | { kind: "mines" }
+  | { kind: "cups" }
   | { kind: "follows"; tab: "followers" | "following" | "requests" };
 
 export type Sheet =

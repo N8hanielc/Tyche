@@ -31,8 +31,8 @@ export function ArcadeScreen() {
       />
       <div className="space-y-5 px-4 pt-2">
         {ready.map((g) => (
-          <button key={g.id} onClick={() => nav.push({ kind: g.id as "juke" | "bounce" })} className="glass block w-full overflow-hidden rounded-[26px] text-left transition active:scale-[0.99]">
-            {g.id === "juke" ? <FieldArt /> : <BounceArt />}
+          <button key={g.id} onClick={() => nav.push({ kind: g.id as "juke" | "bounce" | "hilo" | "mines" | "cups" })} className="glass block w-full overflow-hidden rounded-[26px] text-left transition active:scale-[0.99]">
+            {g.id === "juke" ? <FieldArt /> : g.id === "bounce" ? <BounceArt /> : <MiniArt id={g.id} />}
             <div className="flex items-center justify-between gap-3 px-4 py-4">
               <div className="min-w-0">
                 <div className="font-display text-[22px] font-bold">{g.name}</div>
@@ -60,6 +60,40 @@ export function ArcadeScreen() {
         </div>
         <p className="px-1 pb-4 text-center text-[11px] text-dim">Arcade games use Tyche points only. Points have no cash value.</p>
       </div>
+    </div>
+  );
+}
+
+function MiniArt({ id }: { id: string }) {
+  if (id === "hilo")
+    return (
+      <div className="relative grid h-40 place-items-center overflow-hidden bg-[#1c3b2c]">
+        <div className="absolute left-[calc(50%-70px)] top-6 grid h-28 w-20 -rotate-12 place-items-center rounded-xl border-2 border-[#7f77dd] bg-[#1a1530]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-mark.png" alt="" className="h-10 w-10 object-contain" />
+        </div>
+        <div className="absolute left-[calc(50%-10px)] top-5 h-28 w-20 rotate-6 rounded-xl bg-white text-[#d93b3b] shadow-xl">
+          <div className="absolute left-2 top-1.5 font-display text-lg font-bold leading-none">A<br />♥</div>
+          <div className="absolute inset-0 grid place-items-center text-4xl">♥</div>
+        </div>
+      </div>
+    );
+  if (id === "mines")
+    return (
+      <div className="grid h-40 place-items-center bg-white/[0.03]">
+        <div className="grid grid-cols-5 gap-1.5">
+          {[...Array(15).keys()].map((i) => (
+            <div key={i} className={cx("h-7 w-7 rounded-md", i === 6 || i === 12 ? "bg-brand/40 ring-1 ring-lav" : i === 9 ? "bg-loss/40 ring-1 ring-loss" : "bg-brand/15 ring-1 ring-brand/40")} />
+          ))}
+        </div>
+      </div>
+    );
+  return (
+    <div className="relative h-40 overflow-hidden bg-[#2a1f4a]">
+      {[0.22, 0.5, 0.78].map((x, i) => (
+        <span key={i} className="absolute h-16 w-14 -translate-x-1/2 rounded-md bg-[#6e5fe0] [clip-path:polygon(16%_0,84%_0,100%_100%,0_100%)]" style={{ left: `${x * 100}%`, top: i === 1 ? 30 : 56 }} />
+      ))}
+      <span className="absolute left-1/2 top-[100px] h-5 w-5 -translate-x-1/2 rounded-full bg-white" />
     </div>
   );
 }
