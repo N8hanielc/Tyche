@@ -17,11 +17,11 @@
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, system-ui, sans-serif;
 
-  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-fade: fade 0.25s ease-out both;
-  --animate-sheet: sheet 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  --animate-pop: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-  --animate-slide: slide 0.32s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-fade: fade 0.25s ease-out backwards;
+  --animate-sheet: sheet 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  --animate-pop: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  --animate-slide: slide 0.32s cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
   --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
 
   @keyframes rise {
