@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Camera, Check, ChevronDown, FastForward, Flag, ImagePlus, Play, Reply, Send, Share2, Smile, Square, ThumbsUp, Trophy, Users, X } from "lucide-react";
-import { CREATOR_GRACE_H, DISPUTES_TO_FREEZE, REQUIRED, resultDueAt, tallyVotes, useNow, useStore, voteChoices, voters } from "@/lib/store";
+import { CREATOR_GRACE_H, DISPUTES_TO_FREEZE, REQUIRED, REVIEW_H, resultDueAt, tallyVotes, useNow, useStore, voteChoices, voters } from "@/lib/store";
 import { useNav } from "@/lib/nav";
 import { REMOTE } from "@/lib/supabase";
 import { readImage } from "@/lib/media";
@@ -420,6 +420,7 @@ function ResultSheet({ c, onClose }: { c: Challenge; onClose: () => void }) {
 
 function ReviewPanel({ c, onResubmit }: { c: Challenge; onResubmit: () => void }) {
   const { db, actions } = useStore();
+  const now = useNow(30_000);
   const [disputing, setDisputing] = useState(false);
   const [reason, setReason] = useState("");
   const r = c.result!;
@@ -453,6 +454,10 @@ function ReviewPanel({ c, onResubmit }: { c: Challenge; onResubmit: () => void }
           <AvatarStack users={r.confirmations.map((id) => db.users[id])} size={20} />
         </div>
       </div>
+      <p className="-mt-2 mb-4 text-[12px] text-muted">
+        Final in {countdown(r.submittedAt + REVIEW_H * 3_600_000, now)} unless someone disputes it.{" "}
+        <a href="/rules#disputes" target="_blank" rel="noreferrer" className="font-semibold text-lav">How disputes work</a>
+      </p>
       {r.disputes.length > 0 && (
         <div className="mb-4 flex items-center gap-2 rounded-xl bg-loss/10 px-3 py-2 text-[12px] text-loss">
           <AlertTriangle size={14} />

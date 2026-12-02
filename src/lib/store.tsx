@@ -16,6 +16,7 @@ export interface PropSpecLite {
 import { localRepository } from "./repository";
 import { seed } from "./seed";
 import { REMOTE, supabase } from "@/lib/supabase";
+import { recordDevice } from "@/lib/device";
 import { useAuth } from "./auth";
 import { makeRemoteActions, toastError } from "./remote-actions";
 import { LogoMark } from "@/components/ui";
@@ -115,6 +116,7 @@ export const CREATOR_GRACE_H = 72; // after the result is due, the creator gets 
 export const DEADLINE_VOTE_H = 24; // how long that fallback vote stays open
 export const LAST_CALL_H = 24; // if nobody votes, one more round before anyone is refunded
 export const DISPUTES_TO_FREEZE = 2; // disputes that freeze a submitted result
+export const REVIEW_H = 24; // a submitted result is final after this long unless disputed
 export const VOTE_QUORUM = 3; // votes needed to decide early (or everyone, if fewer play)
 const H = 3_600_000;
 
@@ -269,6 +271,14 @@ function tick(db: DB, now = Date.now()) {
       changed = true;
     } else if (c.status === "live" && !c.result && resultDueAt(c) <= now) {
       changed = resultOverdue(db, c, now) || changed;
+    } else if (c.status === "review" && c.result && c.result.submittedAt + REVIEW_H * H <= now) {
+      // review window over: a dispute sends it to a vote, otherwise the result stands
+      if (c.result.disputes.length) openVote(db, c, "dispute");
+      else {
+        sysMsg(db, c.id, "⏱️", `No disputes in ${REVIEW_H} hours — the result is final.`);
+        settle(db, c);
+      }
+      changed = true;
     } else if (c.status === "vote" && c.vote && c.vote.endsAt <= now) {
       maybeResolveVote(db, c, true);
       changed = true;
@@ -1039,6 +1049,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setLoadError(null);
           setSuspended(false);
           setDb(data as DB);
+          recordDevice((data as DB).meId);
         }
       } while (again.current);
     })();

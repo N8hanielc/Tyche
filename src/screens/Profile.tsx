@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight, Coins, FileText, Lock, LogOut, RotateCcw, Settings, Share, Shield, Swords, Trash2, Trophy } from "lucide-react";
+import { BookOpen, ChevronRight, Coins, FileText, Lock, LogOut, RotateCcw, Settings, Share, Shield, Swords, Trash2, Trophy } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { REMOTE } from "@/lib/supabase";
 import { DAILY, headToHead, isPlus } from "@/lib/plus";
@@ -147,6 +147,14 @@ export function ProfileScreen({ userId }: { userId?: string }) {
             <RotateCcw size={18} className="text-muted" /> Reset demo data
           </button>
         )}
+        <a href="/rules" target="_blank" rel="noreferrer" className="mb-1 flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left text-[15px] hover:bg-surface">
+          <BookOpen size={18} className="text-muted" />
+          <span className="flex-1">
+            Rules & how Tyche works
+            <span className="block text-[12px] text-dim">Points, payouts, results, disputes, fair play</span>
+          </span>
+          <ChevronRight size={17} className="text-dim" />
+        </a>
         <a href="/privacy" target="_blank" rel="noreferrer" className="mb-1 flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left text-[15px] hover:bg-surface">
           <Shield size={18} className="text-muted" /> <span className="flex-1">Privacy Policy</span> <ChevronRight size={17} className="text-dim" />
         </a>

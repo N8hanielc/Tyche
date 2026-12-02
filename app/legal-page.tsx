@@ -3,6 +3,9 @@ import { SocialLinks } from "@/components/SocialLinks";
 
 export type Section = { h: string; body: React.ReactNode };
 
+/** "Fair play: duplicate accounts…" → "fair-play" (anchor for links like /rules#disputes). */
+const slug = (h: string) => h.split(/[:(]/)[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 /** Shared, readable layout for /privacy and /terms. */
 export function LegalPage({ title, intro, sections }: { title: string; intro: React.ReactNode; sections: Section[] }) {
   return (
@@ -12,7 +15,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: Re
       <p className="mb-8 text-[13px] text-dim">Last updated {LEGAL.updated}</p>
       <div className="mb-8">{intro}</div>
       {sections.map((s, i) => (
-        <section key={s.h} className="mb-8">
+        <section key={s.h} id={slug(s.h)} className="mb-8 scroll-mt-6">
           <h2 className="mb-2 font-display text-[20px] font-bold text-white">
             {i + 1}. {s.h}
           </h2>

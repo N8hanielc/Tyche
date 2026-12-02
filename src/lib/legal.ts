@@ -4,7 +4,7 @@ export const LEGAL = {
   site: "jointyche.app",
   contactEmail: "tychegambling@gmail.com",
   governingLaw: "the State of Georgia, USA",
-  updated: "November 17, 2026",
+  updated: "December 2, 2026",
 };
 
 /** Tyche's social accounts (same handle on both). */

@@ -38,6 +38,10 @@ alter table public.profiles add column if not exists onboarded boolean not null 
 alter table public.profiles add column if not exists verified boolean not null default false;
 -- Private account: new followers need approval, and challenges posted as Public only reach followers.
 alter table public.profiles add column if not exists private boolean not null default false;
+-- When the person confirmed they're 18+ (date of birth checked at sign-up; the birth date itself isn't stored).
+alter table public.profiles add column if not exists age_confirmed_at timestamptz;
+-- members who joined before the birth-date check confirmed 18+ with a checkbox
+update public.profiles set age_confirmed_at = created_at where age_confirmed_at is null and onboarded;
 
 -- Admin-only account state (suspension, game restriction, review flag, verification audit,
 -- last activity). Kept out of `profiles` on purpose: every signed-in user can read all of
@@ -246,6 +250,8 @@ create or replace function tyche_private.cfg_default(k text) returns numeric lan
     when 'participant_vote_h' then 3
     when 'runoff_min' then 30
     when 'disputes_to_freeze' then 2
+    when 'review_h' then 24             -- a submitted result is final after this long unless disputed
+    when 'device_flag_accounts' then 2  -- flag for review when this many accounts use one device
     when 'vote_quorum' then 3
     when 'trial_days' then 7
     when 'wild_stake' then 20
@@ -663,7 +669,7 @@ end $$;
 create or replace function tyche_private.tick() returns void language plpgsql as $$
 declare c public.challenges;
 begin
-  for c in select * from public.challenges where status in ('open', 'live', 'vote') for update skip locked loop
+  for c in select * from public.challenges where status in ('open', 'live', 'review', 'vote') for update skip locked loop
     if c.status = 'open' and c.starts_at is not null and c.starts_at <= now() then
       perform tyche_private.start(c.id, true);
     elsif c.status = 'open' and c.locked_at is null and c.closes_at <= now() then
@@ -674,6 +680,15 @@ begin
       perform tyche_private.open_vote(c.id, 'participants');
     elsif c.status = 'live' and c.result is null and tyche_private.result_due(c) <= tyche_private.ms(now()) then
       perform tyche_private.result_overdue(c);
+    elsif c.status = 'review' and c.result is not null
+      and (c.result ->> 'submittedAt')::bigint + (tyche_private.cfg('review_h') * 3600000)::bigint <= tyche_private.ms(now()) then
+      -- review window over: one dispute sends it to a vote, otherwise the result stands
+      if jsonb_array_length(coalesce(c.result -> 'disputes', '[]')) > 0 then
+        perform tyche_private.open_vote(c.id, 'dispute');
+      else
+        perform tyche_private.sys(c.id, '⏱️', format('No disputes in %s hours — the result is final.', tyche_private.cfg('review_h')));
+        perform tyche_private.settle(c.id);
+      end if;
     elsif c.status = 'vote' and (c.vote ->> 'endsAt')::bigint <= tyche_private.ms(now()) then
       perform tyche_private.resolve_vote(c.id, true);
     elsif c.status = 'vote' and c.vote ->> 'reason' <> 'participants' and not coalesce((c.vote ->> 'reminded')::boolean, false)
@@ -704,6 +719,14 @@ end $$;
 -- Creates the profile for every new account: email sign-up (name + username
 -- chosen in the app) or Google/Apple (name + photo from the provider; the
 -- user confirms their username in a short onboarding step).
+-- true when a YYYY-MM-DD birth date is at least 18 years ago (and plausible).
+create or replace function tyche_private.adult(birthdate text) returns boolean language plpgsql immutable as $$
+declare d date;
+begin
+  begin d := birthdate::date; exception when others then return false; end;
+  return d <= (current_date - interval '18 years') and d > date '1900-01-01';
+end $$;
+
 create or replace function tyche_private.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}');
@@ -717,6 +740,10 @@ declare
   wanted text := lower(nullif(meta ->> 'username', ''));
   uname text;
 begin
+  -- 18+: email sign-ups must carry a birth date at least 18 years ago (social sign-ups are checked at onboarding)
+  if not social and not tyche_private.adult(meta ->> 'birthdate') then
+    raise exception 'age_required' using errcode = '42501';
+  end if;
   -- invite-only: email sign-ups must carry a valid invite password (social sign-ups are checked at onboarding)
   if not social and tyche_private.invite_only() and tyche_private.invite_match(meta ->> 'invite_code') is null then
     raise exception 'invite_required' using errcode = '42501';
@@ -729,8 +756,9 @@ begin
   else
     uname := tyche_private.unique_username(coalesce(nullif(regexp_replace(display, '\s', '', 'g'), 'Newplayer'), email_name));
   end if;
-  insert into public.profiles (id, username, name, avatar, onboarded)
-  values (new.id, uname, left(trim(display), 60), nullif(coalesce(meta ->> 'avatar_url', meta ->> 'picture'), ''), not social);
+  insert into public.profiles (id, username, name, avatar, onboarded, age_confirmed_at)
+  values (new.id, uname, left(trim(display), 60), nullif(coalesce(meta ->> 'avatar_url', meta ->> 'picture'), ''), not social,
+    case when not social then now() end);
   insert into public.notifications (to_user, kind, text)
   values (new.id, 'invite', format('Welcome to Tyche, %s 👋 You start with 1,000 points. Find a challenge to join or put your first one on Tyche.',
     split_part(display, ' ', 1)));
@@ -921,6 +949,10 @@ begin
   if tyche_private.invite_only() and tyche_private.invite_match(p ->> 'invite_code') is null then
     raise exception 'Enter a valid invite password to join Tyche';
   end if;
+  if (select age_confirmed_at from profiles where id = uid) is null then
+    if not tyche_private.adult(p ->> 'birthdate') then raise exception 'You must be 18 or older to use Tyche'; end if;
+    update profiles set age_confirmed_at = now() where id = uid;
+  end if;
   if u !~ '^[a-z0-9._]{3,20}$' then raise exception 'Usernames are 3–20 letters, numbers, . or _'; end if;
   if exists (select 1 from profiles where username = u and id <> uid) then raise exception 'That username is taken'; end if;
   update profiles set
@@ -1010,6 +1042,54 @@ begin
   return cid;
 end $$;
 
+
+-- ============================================================ FAIR PLAY ===
+-- Each install of the app has a random device id. Accounts that share a device
+-- can't play in the same challenge or vouch for each other's results, and a
+-- device with several accounts gets flagged for admin review.
+
+create table if not exists tyche_private.account_devices (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  device text not null,
+  ip text,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  primary key (user_id, device)
+);
+create index if not exists account_devices_device on tyche_private.account_devices (device);
+
+create or replace function tyche_private.same_device(a uuid, b uuid) returns boolean language sql stable as $$
+  select a <> b and exists (
+    select 1 from tyche_private.account_devices x join tyche_private.account_devices y on y.device = x.device
+    where x.user_id = a and y.user_id = b)
+$$;
+
+-- The app calls this when someone signs in or opens it.
+create or replace function public.record_device(device_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := tyche_private.me(); d text := left(trim(coalesce(device_id, '')), 80); others text;
+begin
+  if char_length(d) < 16 then return; end if;
+  insert into tyche_private.account_devices (user_id, device, ip) values (uid, d, tyche_private.client_ip())
+  on conflict (user_id, device) do update set last_seen = now(), ip = excluded.ip;
+  if (select count(distinct ad.user_id) from tyche_private.account_devices ad where ad.device = d) >= tyche_private.cfg('device_flag_accounts') then
+    select string_agg('@' || p.username, ', ') into others
+    from tyche_private.account_devices a join profiles p on p.id = a.user_id where a.device = d;
+    insert into tyche_private.account_status (user_id, flagged_at, flagged_reason)
+    select a.user_id, now(), 'Shares a device with ' || others from tyche_private.account_devices a where a.device = d
+    on conflict (user_id) do update set flagged_at = coalesce(account_status.flagged_at, now()),
+      flagged_reason = case when account_status.flagged_at is null then excluded.flagged_reason else account_status.flagged_reason end;
+  end if;
+end $$;
+
+-- Raise if uid shares a device with anyone in `others`.
+create or replace function tyche_private.assert_not_same_device(uid uuid, others uuid[], msg text) returns void language plpgsql stable as $$
+begin
+  if exists (select 1 from unnest(coalesce(others, '{}')) o where tyche_private.same_device(uid, o)) then
+    raise exception '%', msg using errcode = '42501';
+  end if;
+end $$;
+
 create or replace function public.join_challenge(cid uuid, oid text, pts int) returns void language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := tyche_private.me();
@@ -1023,6 +1103,8 @@ begin
   if c.status <> 'open' or c.closes_at <= now() then raise exception 'Joining is closed'; end if;
   if not tyche_private.has_option(c, oid) then raise exception 'Unknown option'; end if;
   if tyche_private.is_self(c, oid, uid) then raise exception 'You can’t bet on yourself'; end if;
+  perform tyche_private.assert_not_same_device(uid, (select array_agg(e.user_id) from entries e where e.challenge_id = cid) || c.creator_id,
+    'Another account on this device is already in this challenge. One person, one account.');
   if coalesce((c.prop ->> 'pending')::boolean, false) then raise exception 'Waiting for the host to approve this prop'; end if;
   if c.prop ->> 'kind' = 'wild' and c.stake_mode <> 'bragging' then stake := tyche_private.cfg('wild_stake')::int; end if;
   select * into prev from entries where challenge_id = cid and user_id = uid;
@@ -1153,7 +1235,7 @@ begin
     perform tyche_private.settle(cid);
   else
     foreach u in array tyche_private.voters(c) loop
-      if u <> uid then perform tyche_private.notify(u, 'confirmed', format('submitted a result for “%s” — confirm it', tyche_private.title(c)), cid, uid); end if;
+      if u <> uid then perform tyche_private.notify(u, 'confirmed', format('submitted a result for “%s” — confirm or dispute it within %sh', tyche_private.title(c), tyche_private.cfg('review_h')), cid, uid); end if;
     end loop;
   end if;
 end $$;
@@ -1164,6 +1246,8 @@ begin
   if c.status <> 'review' or c.result is null then raise exception 'Nothing to confirm'; end if;
   if not uid = any (tyche_private.voters(c)) then raise exception 'Only participants can confirm'; end if;
   if c.result -> 'confirmations' ? uid::text then return; end if;
+  perform tyche_private.assert_not_same_device(uid, array(select x::uuid from jsonb_array_elements_text(c.result -> 'confirmations') x),
+    'This result was posted or confirmed from your device. Someone else has to confirm it.');
   confs := (c.result -> 'confirmations') || to_jsonb(uid::text);
   update challenges set result = jsonb_set(result, '{confirmations}', confs) where id = cid;
   perform tyche_private.sys(cid, '👍', format('%s confirmed the result', tyche_private.first_name(uid)));
@@ -1176,6 +1260,8 @@ begin
   if c.status <> 'review' or c.result is null then raise exception 'Nothing to dispute'; end if;
   if not uid = any (tyche_private.voters(c)) then raise exception 'Only participants can dispute'; end if;
   if c.result -> 'disputes' ? uid::text then return; end if;
+  perform tyche_private.assert_not_same_device(uid, array(select x::uuid from jsonb_array_elements_text(coalesce(c.result -> 'disputes', '[]')) x),
+    'Someone on your device already disputed this result.');
   disp := coalesce(c.result -> 'disputes', '[]') || to_jsonb(uid::text);
   update challenges set result = jsonb_set(jsonb_set(result, '{disputes}', disp), '{confirmations}',
       (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements_text(result -> 'confirmations') x where x <> uid::text))
@@ -1191,6 +1277,8 @@ begin
   if c.status <> 'vote' or c.vote is null then raise exception 'Voting isn’t open'; end if;
   if not uid = any (tyche_private.voters(c)) then raise exception 'Only participants can vote'; end if;
   if not oid = any (tyche_private.vote_choices(c, uid)) then raise exception 'You can’t vote for that option'; end if;
+  perform tyche_private.assert_not_same_device(uid, array(select k::uuid from jsonb_object_keys(coalesce(c.vote -> 'votes', '{}')) k where k <> uid::text),
+    'Someone on your device already voted. One person, one vote.');
   changed := (c.vote -> 'votes') ? uid::text and c.vote -> 'votes' ->> uid::text <> oid;
   update challenges set vote = jsonb_set(vote, array['votes', uid::text], to_jsonb(oid)) where id = cid;
   perform tyche_private.sys(cid, '🗳️', format('%s %s', tyche_private.first_name(uid), case when changed then 'changed their vote' else 'voted' end));

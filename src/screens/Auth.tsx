@@ -11,6 +11,7 @@ import type { User } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { storedInvite } from "@/lib/access";
 import { SocialLinks } from "@/components/SocialLinks";
+import { BirthdateField, UnderAge, ageBlocked, checkBirthdate } from "@/components/Birthdate";
 import { uploadImage } from "@/lib/upload";
 import { Avatar, BottomSheet, Button, Logo, Verified } from "@/components/ui";
 
@@ -319,10 +320,12 @@ function SignUp({ go }: { go: (v: View) => void }) {
   const [remotePeople, setRemotePeople] = useState<User[] | null>(null);
   const [remoteTaken, setRemoteTaken] = useState<Record<string, boolean | null>>({});
   const [agree, setAgree] = useState(false);
+  const [birthdate, setBirthdate] = useState("");
+  const [underAge, setUnderAge] = useState(() => ageBlocked());
   const [err, setErr] = useState<{ field: string; msg: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => setErr(null), [email, password, agree, name, username]);
+  useEffect(() => setErr(null), [email, password, agree, name, username, birthdate]);
 
   const strength = [password.length >= 8, /[A-Z]/.test(password) || /[^a-zA-Z0-9]/.test(password), /\d/.test(password)].filter(Boolean).length;
   const uname = username.trim().toLowerCase();
@@ -347,7 +350,10 @@ function SignUp({ go }: { go: (v: View) => void }) {
     if (!EMAIL_RE.test(email.trim())) return setErr({ field: "email", msg: "Enter a valid email." });
     if (auth.service.emailTaken(email)) return setErr({ field: "email", msg: "That email already has an account. Sign in instead." });
     if (password.length < 8) return setErr({ field: "password", msg: "Use at least 8 characters." });
-    if (!agree) return setErr({ field: "agree", msg: "Please confirm you’re 18+ and accept the terms." });
+    const age = checkBirthdate(birthdate);
+    if (age === "under") return setUnderAge(true);
+    if (age) return setErr({ field: "birthdate", msg: age });
+    if (!agree) return setErr({ field: "agree", msg: "Please accept the Terms and Privacy Policy." });
     setErr(null);
     setStep(2);
   };
@@ -361,7 +367,7 @@ function SignUp({ go }: { go: (v: View) => void }) {
   const finish = async () => {
     setBusy(true);
     try {
-      await auth.signUp({ email, password, profile: { name: name.trim(), username: uname, avatar, bio: bio.trim() || undefined, follows } });
+      await auth.signUp({ email, password, profile: { name: name.trim(), username: uname, avatar, bio: bio.trim() || undefined, follows, birthdate } });
     } catch (x) {
       setBusy(false);
       if (x instanceof AuthError) {
@@ -372,6 +378,13 @@ function SignUp({ go }: { go: (v: View) => void }) {
   };
 
   const people = auth.service.remote ? (remotePeople ?? []) : Object.values(db.users).filter((u) => !isCrowd(u.id));
+
+  if (underAge)
+    return (
+      <div className="flex min-h-dvh flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)]">
+        <UnderAge onBack={() => go("welcome")} />
+      </div>
+    );
 
   return (
     <div className="flex min-h-dvh flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)]">
@@ -394,12 +407,14 @@ function SignUp({ go }: { go: (v: View) => void }) {
               <span className="w-14 text-right text-[12px] text-muted">{["Weak", "Weak", "Okay", "Strong"][strength]}</span>
             </div>
           )}
+          <BirthdateField value={birthdate} onChange={setBirthdate} error={err?.field === "birthdate" ? err.msg : undefined} />
           <button type="button" onClick={() => setAgree(!agree)} className="mb-1 flex items-start gap-3 text-left text-[13px] leading-snug text-muted">
             <span className={cx("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md transition", agree ? "bg-brand" : "border border-white/20")}>{agree && <Check size={13} strokeWidth={3} />}</span>
             <span>
-              I’m 18 or older and agree to the{" "}
+              I agree to the{" "}
               <a href="/terms" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-white underline underline-offset-2">Terms</a> and{" "}
-              <a href="/privacy" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-white underline underline-offset-2">Privacy Policy</a>. Tyche uses points only — no real money.
+              <a href="/privacy" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-white underline underline-offset-2">Privacy Policy</a>, and the{" "}
+              <a href="/rules" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-white underline underline-offset-2">Rules</a>. Tyche uses points only — no real money.
             </span>
           </button>
           {err?.field === "agree" && <p className="mb-2 text-[13px] text-loss">{err.msg}</p>}
@@ -532,6 +547,8 @@ export function Onboarding() {
   const [taken, setTaken] = useState<Record<string, boolean | null>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [birthdate, setBirthdate] = useState("");
+  const [underAge, setUnderAge] = useState(() => ageBlocked());
   const file = useRef<HTMLInputElement>(null);
 
   const uname = username.trim().toLowerCase();
@@ -552,10 +569,13 @@ export function Onboarding() {
     if (name.trim().length < 2) return setErr("Add your name.");
     if (!valid) return setErr("Usernames are 3–20 letters, numbers, . or _");
     if (isTaken) return setErr("That username is taken.");
+    const age = checkBirthdate(birthdate);
+    if (age === "under") return setUnderAge(true);
+    if (age) return setErr(age);
     setBusy(true);
     setErr("");
     const photo = avatar && avatar !== me.avatar ? await uploadImage(avatar, "avatar") : undefined;
-    const { error } = await supabase!.rpc("complete_onboarding", { p: { name: name.trim(), username: uname, avatar: photo ?? "", follows, invite_code: storedInvite() } });
+    const { error } = await supabase!.rpc("complete_onboarding", { p: { name: name.trim(), username: uname, avatar: photo ?? "", follows, birthdate, invite_code: storedInvite() } });
     if (error) {
       setBusy(false);
       return setErr(error.message);
@@ -563,6 +583,13 @@ export function Onboarding() {
     actions.reset(); // reload state
     nav.toast(`Welcome to Tyche, ${name.trim().split(" ")[0]} 👋`);
   };
+
+  if (underAge)
+    return (
+      <div className="relative mx-auto flex min-h-dvh max-w-[440px] flex-col bg-ink px-5">
+        <UnderAge onBack={() => void auth.signOut()} />
+      </div>
+    );
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-[440px] overflow-hidden bg-ink px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),24px)]">
@@ -589,6 +616,7 @@ export function Onboarding() {
           hint={valid ? (isTaken ? <span className="text-loss">@{uname} is taken</span> : <span className="text-win">@{uname} is yours</span>) : "Letters, numbers, . or _"}
           right={valid && !isTaken ? <Check size={18} className="text-win" /> : undefined}
         />
+        <BirthdateField value={birthdate} onChange={setBirthdate} />
         <div className="mb-2 mt-2 text-[12px] font-bold uppercase tracking-[0.12em] text-dim">Follow people</div>
         <div className="-mx-1 mb-28 space-y-1">
           {people === null && <div className="py-4 text-center text-[13px] text-dim">Finding people…</div>}

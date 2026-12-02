@@ -26,6 +26,8 @@ export interface Profile {
   avatar?: string;
   bio?: string;
   follows?: ID[];
+  /** YYYY-MM-DD, sent at sign-up so the server can check 18+; not stored. */
+  birthdate?: string;
 }
 
 export interface Session {
@@ -199,7 +201,7 @@ export const supabaseAuth: AuthService | null = supabase
         const { data, error } = await supabase!.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { name: profile.name, username: profile.username, invite_code: storedInvite() ?? undefined }, emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined },
+          options: { data: { name: profile.name, username: profile.username, birthdate: profile.birthdate, invite_code: storedInvite() ?? undefined }, emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined },
         });
         if (error) throw mapError(error.message);
         if (!data.session) throw new AuthError("form", "Almost there — check your email to confirm your account, then sign in.");

@@ -23,6 +23,9 @@ export default function PrivacyPage() {
               <li><b>Profile:</b> your photo and bio, if you add them.</li>
               <li><b>What you create and do in Tyche:</b> challenges, props, sides you take, points, results, votes, disputes, follows, groups, Game Nights (including guest names a host types in), chat messages, and photos you upload as challenge images, chat images or result evidence.</li>
               <li><b>Payments:</b> if you subscribe to Tyche+, Stripe collects your card details. We never see or store your card number. We keep your Stripe customer ID and subscription status (plan, trial, renewal date).</li>
+              <li><b>Date of birth:</b> checked when you sign up to confirm you’re 18 or older. We don’t store it, only that you confirmed your age and when.</li>
+              <li><b>Device ID and network address:</b> the app creates a random ID for each install (it isn’t tied to your phone’s hardware or other apps) and we log it with your IP address. We use these only to stop duplicate accounts and rigged results, for example to keep two accounts on one phone from confirming each other’s results.</li>
+              <li><b>Invite requests:</b> if you ask for an invite, the name, email and note you enter.</li>
               <li><b>Ads:</b> which sponsored posts and banners were shown to you, and which you tapped. We use this to limit how often you see each ad and to give advertisers totals.</li>
               <li><b>Technical data:</b> your approximate region (state/country, from your IP address) to check where Tyche+ is available, plus standard server logs (IP address, browser type, time of request) kept by our hosting provider for security and debugging. We store your time zone to reset daily points.</li>
             </ul>
@@ -34,7 +37,7 @@ export default function PrivacyPage() {
             <ul>
               <li>To run the app: show your profile, challenges and Rooms to the people allowed to see them, keep score, settle results and send in-app notifications.</li>
               <li>To run Tyche+ billing, including trial and renewal reminders.</li>
-              <li>To keep Tyche safe: prevent abuse, enforce our Terms, and fix bugs.</li>
+              <li>To keep Tyche fair and safe: confirm ages, prevent duplicate accounts and rigged results, review reported challenges, enforce our Terms and Rules, and fix bugs. Admins can see account and challenge details when reviewing a report or a flagged account.</li>
             </ul>
           ),
         },
@@ -101,7 +104,7 @@ export default function PrivacyPage() {
         },
         {
           h: "Age requirement",
-          body: <p>Tyche is for people 18 and older. We don’t knowingly collect information from anyone under 18. If you believe a minor has an account, email us and we’ll delete it.</p>,
+          body: <p>Tyche is for people 18 and older, and we check date of birth at sign-up. We don’t knowingly collect information from anyone under 18. If you believe a minor has an account, email us and we’ll delete it.</p>,
         },
         {
           h: "Security",

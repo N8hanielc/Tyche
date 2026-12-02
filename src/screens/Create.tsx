@@ -529,7 +529,11 @@ function StakesStep({ d, set, options, hosting, balance }: { d: Draft; set: <K e
   const odds = mine ? d.odds[mine.id] ?? 2 : 2;
   return (
     <>
-      <h2 className="mb-4 font-display text-[24px] font-extrabold leading-tight tracking-tight">Set the stakes</h2>
+      <h2 className="mb-1 font-display text-[24px] font-extrabold leading-tight tracking-tight">Set the stakes</h2>
+      <p className="mb-4 text-[13px] text-muted">
+        Points only, no cash value.{" "}
+        <a href="/rules#how-payouts-work" target="_blank" rel="noreferrer" className="font-semibold text-lav">How payouts work</a>
+      </p>
       <div className="mb-5 grid grid-cols-3 gap-1.5 rounded-2xl bg-card p-1 hairline">
         {(
           [
